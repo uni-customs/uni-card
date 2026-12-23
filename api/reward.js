@@ -148,9 +148,12 @@ export default async function handler(req, res) {
 
     </svg>`;
 
-    const png = new Resvg(svg, {
-      fitTo: { mode: "width", value: 1000 }
-    }).render().asPng();
+  const png = new Resvg(svg, {
+  fitTo: { mode: "width", value: 1000 },
+  font: {
+    loadSystemFonts: true
+  }
+}).render().asPng();
 
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "no-store, max-age=0");
