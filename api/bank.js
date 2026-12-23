@@ -1,14 +1,5 @@
 
-import { Resvg } from "@resvg/resvg-js";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const fontFiles = [
-  path.join(__dirname, "../fonts/Roboto-Regular.ttf"),
-  path.join(__dirname, "../fonts/Roboto-Bold.ttf")
-];
+import sharp from "sharp";
 
 const esc = (v = "") => String(v).replace(/[&<>"']/g, c => ({
   "&": "&amp;",
@@ -63,7 +54,7 @@ export default async function handler(req, res) {
     const avatarSvg = avatar
       ? `<image href="${avatar}" x="76" y="93" width="116" height="116" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)"/>`
       : `<circle cx="134" cy="151" r="58" fill="#35102b"/>
-         <text x="134" y="164" text-anchor="middle" font-family="Roboto" font-size="42" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
+         <text x="134" y="164" text-anchor="middle" font-family="sans-serif" font-size="42" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
 
     const items = [
       ["CUSTOM", custom],
@@ -84,13 +75,13 @@ export default async function handler(req, res) {
           rx="15" fill="#160d18" stroke="#a83279" stroke-width="1.5"/>
 
         <text x="${x + 17}" y="${y + 25}"
-          font-family="Roboto" font-size="13"
+          font-family="sans-serif" font-size="13"
           font-weight="700" letter-spacing="1.5" fill="#e9a4d1">
           ${it[0]}
         </text>
 
         <text x="${x + 175}" y="${y + 42}"
-          text-anchor="end" font-family="Roboto"
+          text-anchor="end" font-family="sans-serif"
           font-size="25" font-weight="700" fill="#fff1fa">
           ${it[1]}
         </text>
@@ -139,13 +130,13 @@ export default async function handler(req, res) {
       <rect x="18" y="18" width="964" height="524" rx="27"
         fill="none" stroke="url(#pink)" stroke-width="3" filter="url(#glow)"/>
 
-      <text x="76" y="67" font-family="Roboto"
+      <text x="76" y="67" font-family="sans-serif"
         font-size="17" font-weight="700" letter-spacing="6" fill="#ff83d0">
         PERSONAL REWARDS
       </text>
 
       <text x="922" y="78" text-anchor="end"
-        font-family="Roboto" font-size="40"
+        font-family="sans-serif" font-size="40"
         font-weight="800" letter-spacing="5" fill="#fff0fa">
         BANK
       </text>
@@ -155,12 +146,12 @@ export default async function handler(req, res) {
 
       ${avatarSvg}
 
-      <text x="226" y="139" font-family="Roboto"
+      <text x="226" y="139" font-family="sans-serif"
         font-size="34" font-weight="700" fill="#fff1fa">
         ${username}
       </text>
 
-      <text x="226" y="174" font-family="Roboto"
+      <text x="226" y="174" font-family="sans-serif"
         font-size="16" letter-spacing="2" fill="#d98abc">
         SAVED REWARDS &amp; POINTS
       </text>
@@ -171,12 +162,12 @@ export default async function handler(req, res) {
       <rect x="535" y="112" width="190" height="105"
         rx="19" fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="560" y="147" font-family="Roboto"
+      <text x="560" y="147" font-family="sans-serif"
         font-size="14" letter-spacing="2" fill="#e9a4d1">
         POINTS
       </text>
 
-      <text x="560" y="190" font-family="Roboto"
+      <text x="560" y="190" font-family="sans-serif"
         font-size="37" font-weight="800" fill="#fff1fa">
         ${points}
       </text>
@@ -184,19 +175,19 @@ export default async function handler(req, res) {
       <rect x="745" y="112" width="177" height="105"
         rx="19" fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="769" y="147" font-family="Roboto"
+      <text x="769" y="147" font-family="sans-serif"
         font-size="13" letter-spacing="1.5" fill="#e9a4d1">
         SAVED REWARDS
       </text>
 
-      <text x="769" y="190" font-family="Roboto"
+      <text x="769" y="190" font-family="sans-serif"
         font-size="37" font-weight="800" fill="#fff1fa">
         ${total}
       </text>
 
       <path d="M76 258 H922" stroke="#8f286d" stroke-width="1.5"/>
 
-      <text x="76" y="300" font-family="Roboto"
+      <text x="76" y="300" font-family="sans-serif"
         font-size="17" font-weight="700" letter-spacing="4" fill="#ff83d0">
         REWARD INVENTORY
       </text>
@@ -204,33 +195,24 @@ export default async function handler(req, res) {
       ${itemMarkup}
 
       <text x="922" y="520" text-anchor="end"
-        font-family="Roboto" font-size="11"
+        font-family="sans-serif" font-size="11"
         letter-spacing="2" fill="#9e6488">
         UNI BANK • PINK EDITION
       </text>
     </svg>`;
 
-    const png = new Resvg(svg, {
-      fitTo: {
-        mode: "width",
-        value: 1000
-      },
-      font: {
-        fontFiles,
-        loadSystemFonts: false,
-        defaultFontFamily: "Roboto",
-        sansSerifFamily: "Roboto"
-      }
-    }).render().asPng();
+    const png = await sharp(Buffer.from(svg))
+      .png()
+      .toBuffer();
 
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "no-store, max-age=0");
-    res.status(200).send(png);
+    return res.status(200).send(png);
 
   } catch (e) {
     console.error("UNI BANK ERROR:", e);
 
-    res.status(500).json({
+    return res.status(500).json({
       error: "Could not render bank card."
     });
   }
