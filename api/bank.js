@@ -162,7 +162,7 @@ export default async function handler(req, res) {
 
       <text x="226" y="174" font-family="Roboto"
         font-size="16" letter-spacing="2" fill="#d98abc">
-        SAVED REWARDS &amp; KEYS
+        SAVED REWARDS &amp; POINTS
       </text>
 
       <rect x="226" y="194" width="250" height="2"
@@ -173,7 +173,7 @@ export default async function handler(req, res) {
 
       <text x="560" y="147" font-family="Roboto"
         font-size="14" letter-spacing="2" fill="#e9a4d1">
-        KEYS
+        POINTS
       </text>
 
       <text x="560" y="190" font-family="Roboto"
