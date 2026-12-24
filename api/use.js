@@ -67,7 +67,8 @@ export default async function handler(req, res) {
 
     const avatarSvg = avatar
       ? `<image href="${avatar}" x="86" y="164" width="150" height="150" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)"/>`
-      : `<circle cx="161" cy="239" r="75" fill="#35102b"/><text x="161" y="257" text-anchor="middle" font-family="Arial" font-size="52" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
+      : `<circle cx="161" cy="239" r="75" fill="#35102b"/>
+         <text x="161" y="257" text-anchor="middle" font-family="sans-serif" font-size="52" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
 
     const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
@@ -110,15 +111,15 @@ export default async function handler(req, res) {
       <rect x="18" y="18" width="964" height="524" rx="27"
         fill="none" stroke="url(#pink)" stroke-width="3" filter="url(#glow)"/>
 
-      <text x="76" y="75" font-family="Arial,sans-serif"
+      <text x="76" y="75" font-family="sans-serif"
         font-size="17" font-weight="700" letter-spacing="6"
         fill="#ff83d0">UNI REWARDS</text>
 
       <text x="922" y="82" text-anchor="end"
-        font-family="Arial,sans-serif" font-size="39"
+        font-family="sans-serif" font-size="39"
         font-weight="800" letter-spacing="3" fill="#fff0fa">USED</text>
 
-      <text x="76" y="133" font-family="Arial,sans-serif"
+      <text x="76" y="133" font-family="sans-serif"
         font-size="25" font-weight="800" letter-spacing="3"
         fill="#fff1fa">REWARD USED</text>
 
@@ -127,57 +128,61 @@ export default async function handler(req, res) {
 
       ${avatarSvg}
 
-      <text x="290" y="190" font-family="Arial,sans-serif"
+      <text x="290" y="190" font-family="sans-serif"
         font-size="15" font-weight="700" letter-spacing="3"
         fill="#e9a4d1">MEMBER</text>
 
-      <text x="290" y="235" font-family="Arial,sans-serif"
+      <text x="290" y="235" font-family="sans-serif"
         font-size="34" font-weight="700" fill="#fff1fa">${username}</text>
 
       <rect x="290" y="258" width="590" height="2"
         rx="1" fill="#a83279"/>
 
-      <text x="290" y="306" font-family="Arial,sans-serif"
+      <text x="290" y="306" font-family="sans-serif"
         font-size="15" font-weight="700" letter-spacing="3"
         fill="#e9a4d1">REWARD USED</text>
 
-      <text x="290" y="354" font-family="Arial,sans-serif"
+      <text x="290" y="354" font-family="sans-serif"
         font-size="40" font-weight="800" fill="#ff83d0">${rewardName}</text>
 
       <rect x="76" y="390" width="270" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="98" y="420" font-family="Arial,sans-serif"
+      <text x="98" y="420" font-family="sans-serif"
         font-size="13" letter-spacing="2" fill="#e9a4d1">REWARD TYPE</text>
 
-      <text x="98" y="451" font-family="Arial,sans-serif"
+      <text x="98" y="451" font-family="sans-serif"
         font-size="23" font-weight="800" fill="#fff1fa">REDEMPTION</text>
 
       <rect x="365" y="390" width="250" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="387" y="420" font-family="Arial,sans-serif"
+      <text x="387" y="420" font-family="sans-serif"
         font-size="13" letter-spacing="2" fill="#e9a4d1">DATE USED</text>
 
-      <text x="387" y="451" font-family="Arial,sans-serif"
+      <text x="387" y="451" font-family="sans-serif"
         font-size="22" font-weight="800" fill="#fff1fa">${usedDate}</text>
 
       <rect x="634" y="390" width="290" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="656" y="420" font-family="Arial,sans-serif"
+      <text x="656" y="420" font-family="sans-serif"
         font-size="13" letter-spacing="2" fill="#e9a4d1">STATUS</text>
 
-      <text x="656" y="451" font-family="Arial,sans-serif"
+      <text x="656" y="451" font-family="sans-serif"
         font-size="22" font-weight="800" fill="#ff83d0">SUCCESSFUL</text>
 
       <text x="922" y="515" text-anchor="end"
-        font-family="Arial,sans-serif" font-size="11"
+        font-family="sans-serif" font-size="11"
         letter-spacing="2" fill="#9e6488">UNI REWARDS • PINK EDITION</text>
     </svg>`;
 
     const png = new Resvg(svg, {
-      fitTo: { mode: "width", value: 1000 }
+      fitTo: { mode: "width", value: 1000 },
+      font: {
+        loadSystemFonts: true,
+        defaultFontFamily: "sans-serif"
+      }
     }).render().asPng();
 
     res.setHeader("Content-Type", "image/png");
@@ -186,6 +191,8 @@ export default async function handler(req, res) {
     res.status(200).send(png);
 
   } catch (e) {
+    console.error("USE CARD ERROR:", e);
+
     res.status(500).json({
       error: "Could not render used reward card."
     });
