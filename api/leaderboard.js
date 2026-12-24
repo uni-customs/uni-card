@@ -24,16 +24,16 @@ async function getAvatar(url) {
   try {
     if (!url || !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)) return "";
 
-    const r = await fetch(url, {
-      signal: AbortSignal.timeout(1800)
-    });
+    const r = await fetch(url, { signal: AbortSignal.timeout(1800) });
+    if (!r.ok) return "";
 
-    if (!r.ok || !(r.headers.get("content-type") || "").startsWith("image/")) return "";
+    const type = r.headers.get("content-type") || "";
+    if (!type.startsWith("image/")) return "";
 
     const b = Buffer.from(await r.arrayBuffer());
     if (b.length > 1000000) return "";
 
-    return `data:image/png;base64,${b.toString("base64")}`;
+    return `data:${type};base64,${b.toString("base64")}`;
   } catch {
     return "";
   }
@@ -42,8 +42,8 @@ async function getAvatar(url) {
 export default async function handler(req, res) {
   try {
     const q = req.query || {};
-    let members = [];
 
+    let members = [];
     try {
       members = JSON.parse(q.data || "[]");
     } catch {
@@ -52,50 +52,50 @@ export default async function handler(req, res) {
 
     members = members.slice(0, 10);
 
-    const rows = await Promise.all(members.map(async (m, i) => ({
-      ...m,
-      avatar: await getAvatar(m.avatar)
-    })));
+    const rows = await Promise.all(
+      members.map(async m => ({
+        name: String(m.name || "Member").slice(0, 22),
+        points: num(m.points),
+        avatar: await getAvatar(m.avatar)
+      }))
+    );
 
     const rowMarkup = rows.map((m, i) => {
-      const y = 190 + i * 65;
-
+      const y = 200 + i * 63;
       const medal = ["🥇", "🥈", "🥉"][i] || `#${i + 1}`;
-      const name = esc(String(m.name || "Member").slice(0, 22));
-      const points = num(m.points);
 
       const avatar = m.avatar
-        ? `<image href="${m.avatar}" x="116" y="${y - 20}" width="43" height="43" clip-path="url(#avatar${i})" preserveAspectRatio="xMidYMid slice"/>`
-        : `<circle cx="137" cy="${y + 1}" r="21" fill="#35102b"/>`;
+        ? `<image href="${m.avatar}" x="128" y="${y - 20}" width="42" height="42" clip-path="url(#av${i})"/>`
+        : `<circle cx="149" cy="${y + 1}" r="21" fill="#35102b"/>`;
 
       return `
         <defs>
-          <clipPath id="avatar${i}">
-            <circle cx="137" cy="${y + 1}" r="21"/>
+          <clipPath id="av${i}">
+            <circle cx="149" cy="${y + 1}" r="21"/>
           </clipPath>
         </defs>
 
-        <rect x="85" y="${y - 25}" width="830" height="55"
-          rx="13" fill="${i < 3 ? "#291329" : "#160d18"}"
-          stroke="${i === 0 ? "#ffcf70" : i === 1 ? "#c9d4e8" : i === 2 ? "#d99b71" : "#512347"}"
-          stroke-width="${i < 3 ? 2 : 1}"/>
+        <rect x="76" y="${y - 25}" width="848" height="54"
+          rx="14" fill="${i < 3 ? "#291329" : "#160d18"}"
+          stroke="${i === 0 ? "#ff8bd5" : "#a83279"}"
+          stroke-width="${i < 3 ? 2 : 1.3}"/>
 
-        <text x="105" y="${y + 7}" font-family="Roboto"
-          font-size="19" font-weight="700" fill="#ffd8f1">
+        <text x="96" y="${y + 7}" font-family="Roboto"
+          font-size="19" font-weight="700" fill="#ff83d0">
           ${medal}
         </text>
 
         ${avatar}
 
-        <text x="178" y="${y + 7}" font-family="Roboto"
+        <text x="192" y="${y + 7}" font-family="Roboto"
           font-size="20" font-weight="700" fill="#fff1fa">
-          ${name}
+          ${esc(m.name)}
         </text>
 
-        <text x="875" y="${y + 7}" text-anchor="end"
+        <text x="895" y="${y + 7}" text-anchor="end"
           font-family="Roboto" font-size="21"
           font-weight="700" fill="#ff8bd5">
-          ${points.toLocaleString("en-US")} pts
+          ${m.points.toLocaleString("en-US")} points
         </text>
       `;
     }).join("");
@@ -123,36 +123,36 @@ export default async function handler(req, res) {
       <rect x="18" y="18" width="964" height="864"
         rx="27" fill="none" stroke="url(#pink)" stroke-width="3"/>
 
-      <text x="85" y="75" font-family="Roboto"
+      <text x="76" y="70" font-family="Roboto"
         font-size="17" font-weight="700"
         letter-spacing="6" fill="#ff83d0">
-        UNI COMMUNITY
+        PERSONAL RANKINGS
       </text>
 
-      <text x="500" y="135" text-anchor="middle"
+      <text x="500" y="130" text-anchor="middle"
         font-family="Roboto" font-size="43"
-        font-weight="700" letter-spacing="5" fill="#fff0fa">
-        LEADERBOARD
+        font-weight="700" letter-spacing="4" fill="#fff0fa">
+        POINTS LEADERBOARD
       </text>
 
-      <text x="500" y="165" text-anchor="middle"
+      <text x="500" y="163" text-anchor="middle"
         font-family="Roboto" font-size="15"
         letter-spacing="3" fill="#d98abc">
-        TOP 10 RICHEST MEMBERS
+        TOP 10 MEMBERS
       </text>
 
-      <path d="M85 178 H915" stroke="#a83279" stroke-width="2"/>
+      <path d="M76 180 H924" stroke="#a83279" stroke-width="2"/>
 
       ${rowMarkup || `
         <text x="500" y="450" text-anchor="middle"
-          font-family="Roboto" font-size="25" fill="#fff1fa">
+          font-family="Roboto" font-size="25" fill="#ff83d0">
           No leaderboard data found.
         </text>
       `}
 
-      <text x="915" y="855" text-anchor="end"
-        font-family="Roboto" font-size="12"
-        letter-spacing="3" fill="#9e6488">
+      <text x="922" y="855" text-anchor="end"
+        font-family="Roboto" font-size="11"
+        letter-spacing="2" fill="#9e6488">
         UNI • PINK EDITION
       </text>
     </svg>`;
