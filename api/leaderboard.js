@@ -11,8 +11,11 @@ const fontFiles = [
 ];
 
 const esc = (v = "") => String(v).replace(/[&<>"']/g, c => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;",
-  '"': "&quot;", "'": "&apos;"
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;"
 }[c]));
 
 const num = v => {
@@ -22,16 +25,23 @@ const num = v => {
 
 async function getAvatar(url) {
   try {
-    if (!url || !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)) return "";
+    if (
+      !url ||
+      !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)
+    ) return "";
 
-    const r = await fetch(url, { signal: AbortSignal.timeout(1800) });
+    const r = await fetch(url, {
+      signal: AbortSignal.timeout(1200)
+    });
+
     if (!r.ok) return "";
 
     const type = r.headers.get("content-type") || "";
     if (!type.startsWith("image/")) return "";
 
     const b = Buffer.from(await r.arrayBuffer());
-    if (b.length > 1000000) return "";
+
+    if (b.length > 500000) return "";
 
     return `data:${type};base64,${b.toString("base64")}`;
   } catch {
@@ -44,6 +54,7 @@ export default async function handler(req, res) {
     const q = req.query || {};
 
     let members = [];
+
     try {
       members = JSON.parse(q.data || "[]");
     } catch {
@@ -52,6 +63,7 @@ export default async function handler(req, res) {
 
     members = members.slice(0, 10);
 
+    // Download all avatars simultaneously.
     const rows = await Promise.all(
       members.map(async m => ({
         name: String(m.name || "Member").slice(0, 22),
@@ -168,11 +180,16 @@ export default async function handler(req, res) {
     }).render().asPng();
 
     res.setHeader("Content-Type", "image/png");
-    res.setHeader("Cache-Control", "no-store");
-    res.status(200).send(png);
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+
+    return res.status(200).send(png);
 
   } catch (e) {
     console.error("LEADERBOARD ERROR:", e);
-    res.status(500).json({ error: "Could not render leaderboard." });
+    return res.status(500).json({
+      error: "Could not render leaderboard."
+    });
   }
 }
