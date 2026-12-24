@@ -1,21 +1,32 @@
 
 import { Resvg } from "@resvg/resvg-js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const esc = (v = "") =>
-  String(v).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&apos;"
-  }[c]));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const fontFiles = [
+  path.join(__dirname, "../fonts/Roboto-Regular.ttf"),
+  path.join(__dirname, "../fonts/Roboto-Bold.ttf")
+];
+
+const esc = (v = "") => String(v).replace(/[&<>"']/g, c => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;"
+}[c]));
 
 async function avatarData(url) {
   try {
-    if (!url || !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)) return "";
+    if (
+      !url ||
+      !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)
+    ) return "";
 
     const r = await fetch(url, {
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(1800)
     });
 
     if (!r.ok) return "";
@@ -24,7 +35,7 @@ async function avatarData(url) {
     if (!type.startsWith("image/")) return "";
 
     const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.length > 2_000_000) return "";
+    if (buf.length > 1_000_000) return "";
 
     return `data:${type};base64,${buf.toString("base64")}`;
   } catch {
@@ -68,10 +79,11 @@ export default async function handler(req, res) {
     const avatarSvg = avatar
       ? `<image href="${avatar}" x="86" y="164" width="150" height="150" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)"/>`
       : `<circle cx="161" cy="239" r="75" fill="#35102b"/>
-         <text x="161" y="257" text-anchor="middle" font-family="sans-serif" font-size="52" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
+         <text x="161" y="257" text-anchor="middle" font-family="Roboto" font-size="52" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
 
     const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
       width="1000" height="560" viewBox="0 0 1000 560">
 
       <defs>
@@ -111,15 +123,15 @@ export default async function handler(req, res) {
       <rect x="18" y="18" width="964" height="524" rx="27"
         fill="none" stroke="url(#pink)" stroke-width="3" filter="url(#glow)"/>
 
-      <text x="76" y="75" font-family="sans-serif"
+      <text x="76" y="75" font-family="Roboto"
         font-size="17" font-weight="700" letter-spacing="6"
         fill="#ff83d0">UNI REWARDS</text>
 
       <text x="922" y="82" text-anchor="end"
-        font-family="sans-serif" font-size="39"
+        font-family="Roboto" font-size="39"
         font-weight="800" letter-spacing="3" fill="#fff0fa">USED</text>
 
-      <text x="76" y="133" font-family="sans-serif"
+      <text x="76" y="133" font-family="Roboto"
         font-size="25" font-weight="800" letter-spacing="3"
         fill="#fff1fa">REWARD USED</text>
 
@@ -128,71 +140,80 @@ export default async function handler(req, res) {
 
       ${avatarSvg}
 
-      <text x="290" y="190" font-family="sans-serif"
+      <text x="290" y="190" font-family="Roboto"
         font-size="15" font-weight="700" letter-spacing="3"
         fill="#e9a4d1">MEMBER</text>
 
-      <text x="290" y="235" font-family="sans-serif"
+      <text x="290" y="235" font-family="Roboto"
         font-size="34" font-weight="700" fill="#fff1fa">${username}</text>
 
       <rect x="290" y="258" width="590" height="2"
         rx="1" fill="#a83279"/>
 
-      <text x="290" y="306" font-family="sans-serif"
+      <text x="290" y="306" font-family="Roboto"
         font-size="15" font-weight="700" letter-spacing="3"
         fill="#e9a4d1">REWARD USED</text>
 
-      <text x="290" y="354" font-family="sans-serif"
+      <text x="290" y="354" font-family="Roboto"
         font-size="40" font-weight="800" fill="#ff83d0">${rewardName}</text>
 
       <rect x="76" y="390" width="270" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="98" y="420" font-family="sans-serif"
+      <text x="98" y="420" font-family="Roboto"
         font-size="13" letter-spacing="2" fill="#e9a4d1">REWARD TYPE</text>
 
-      <text x="98" y="451" font-family="sans-serif"
+      <text x="98" y="451" font-family="Roboto"
         font-size="23" font-weight="800" fill="#fff1fa">REDEMPTION</text>
 
       <rect x="365" y="390" width="250" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="387" y="420" font-family="sans-serif"
+      <text x="387" y="420" font-family="Roboto"
         font-size="13" letter-spacing="2" fill="#e9a4d1">DATE USED</text>
 
-      <text x="387" y="451" font-family="sans-serif"
+      <text x="387" y="451" font-family="Roboto"
         font-size="22" font-weight="800" fill="#fff1fa">${usedDate}</text>
 
       <rect x="634" y="390" width="290" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
-      <text x="656" y="420" font-family="sans-serif"
+      <text x="656" y="420" font-family="Roboto"
         font-size="13" letter-spacing="2" fill="#e9a4d1">STATUS</text>
 
-      <text x="656" y="451" font-family="sans-serif"
+      <text x="656" y="451" font-family="Roboto"
         font-size="22" font-weight="800" fill="#ff83d0">SUCCESSFUL</text>
 
       <text x="922" y="515" text-anchor="end"
-        font-family="sans-serif" font-size="11"
+        font-family="Roboto" font-size="11"
         letter-spacing="2" fill="#9e6488">UNI REWARDS • PINK EDITION</text>
     </svg>`;
 
     const png = new Resvg(svg, {
-      fitTo: { mode: "width", value: 1000 },
+      fitTo: {
+        mode: "width",
+        value: 1000
+      },
       font: {
-        loadSystemFonts: true,
-        defaultFontFamily: "sans-serif"
+        fontFiles,
+        loadSystemFonts: false,
+        defaultFontFamily: "Roboto",
+        sansSerifFamily: "Roboto"
       }
     }).render().asPng();
 
     res.setHeader("Content-Type", "image/png");
-    res.setHeader("Cache-Control", "no-store, max-age=0, must-revalidate");
-    res.setHeader("CDN-Cache-Control", "no-store");
+    res.setHeader(
+      "Cache-Control",
+      "public, max-age=30, s-maxage=60, stale-while-revalidate=120"
+    );
+
     res.status(200).send(png);
 
   } catch (e) {
-    console.error("USE CARD ERROR:", e);
+    console.error("UNI USE ERROR:", e);
 
+    res.setHeader("Cache-Control", "no-store");
     res.status(500).json({
       error: "Could not render used reward card."
     });
