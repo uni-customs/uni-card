@@ -10,11 +10,6 @@ const esc = (v = "") =>
     "'": "&apos;"
   }[c]));
 
-const num = (v) => {
-  const n = Number.parseInt(String(v ?? "0"), 10);
-  return Number.isFinite(n) ? Math.max(0, Math.min(n, 999999)) : 0;
-};
-
 async function avatarData(url) {
   try {
     if (!url || !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)) return "";
@@ -45,23 +40,27 @@ export default async function handler(req, res) {
     const rewardKey = String(q.reward || "custom").toLowerCase();
 
     const rewards = {
-      custom: ["CUSTOM", 20],
-      cohost: ["COHOST", 20],
-      spin1: ["SPIN 1", 5],
-      spin2: ["SPIN 2", 10],
-      spin3: ["SPIN 3", 15],
-      spin4: ["SPIN 4", 20],
-      spin5: ["SPIN 5", 25]
+      custom: "CUSTOM",
+      cohost: "COHOST",
+      spin1: "SPIN 1",
+      spin2: "SPIN 2",
+      spin3: "SPIN 3",
+      spin4: "SPIN 4",
+      spin5: "SPIN 5"
     };
 
-    const reward = rewards[rewardKey] || ["REWARD", 0];
-    const rewardName = reward[0];
-    const points = num(q.points) || reward[1];
+    const rewardName = rewards[rewardKey] || "REWARD";
 
-    const timestamp = num(q.usedAt) || Math.floor(Date.now() / 1000);
+    const timestamp = Number(q.usedAt) || Math.floor(Date.now() / 1000);
+
     const usedDate = new Date(timestamp * 1000).toLocaleDateString(
       "en-US",
-      { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }
+      {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC"
+      }
     );
 
     const avatar = await avatarData(q.avatar);
@@ -72,7 +71,6 @@ export default async function handler(req, res) {
 
     const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
-      xmlns:xlink="http://www.w3.org/1999/xlink"
       width="1000" height="560" viewBox="0 0 1000 560">
 
       <defs>
@@ -150,10 +148,10 @@ export default async function handler(req, res) {
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
 
       <text x="98" y="420" font-family="Arial,sans-serif"
-        font-size="13" letter-spacing="2" fill="#e9a4d1">POINTS VALUE</text>
+        font-size="13" letter-spacing="2" fill="#e9a4d1">REWARD TYPE</text>
 
       <text x="98" y="451" font-family="Arial,sans-serif"
-        font-size="27" font-weight="800" fill="#fff1fa">${points} POINTS</text>
+        font-size="23" font-weight="800" fill="#fff1fa">REDEMPTION</text>
 
       <rect x="365" y="390" width="250" height="75" rx="16"
         fill="#190e1b" stroke="#d63a9b" stroke-width="2"/>
@@ -183,7 +181,8 @@ export default async function handler(req, res) {
     }).render().asPng();
 
     res.setHeader("Content-Type", "image/png");
-    res.setHeader("Cache-Control", "no-store, max-age=0");
+    res.setHeader("Cache-Control", "no-store, max-age=0, must-revalidate");
+    res.setHeader("CDN-Cache-Control", "no-store");
     res.status(200).send(png);
 
   } catch (e) {
