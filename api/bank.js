@@ -31,7 +31,7 @@ async function avatarData(url) {
     ) return "";
 
     const r = await fetch(url, {
-      signal: AbortSignal.timeout(1800)
+      signal: AbortSignal.timeout(2500)
     });
 
     if (!r.ok) return "";
@@ -227,21 +227,25 @@ export default async function handler(req, res) {
       }
     }).render().asPng();
 
+    // IMAGE RESPONSE HEADERS
     res.setHeader("Content-Type", "image/png");
+    res.setHeader("Content-Length", png.length);
+    res.setHeader("Content-Disposition", "inline; filename=uni-bank.png");
+    res.setHeader("X-Content-Type-Options", "nosniff");
 
-    // Allow short-term caching for faster repeat requests.
+    // Unique URLs already provide cache busting.
     res.setHeader(
       "Cache-Control",
-      "public, max-age=30, s-maxage=60, stale-while-revalidate=120"
+      "public, max-age=300, s-maxage=300"
     );
 
-    res.status(200).send(png);
+    return res.status(200).send(png);
 
   } catch (e) {
     console.error("UNI BANK ERROR:", e);
 
     res.setHeader("Cache-Control", "no-store");
-    res.status(500).json({
+    return res.status(500).json({
       error: "Could not render bank card."
     });
   }
