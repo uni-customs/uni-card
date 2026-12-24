@@ -25,20 +25,24 @@ const num = (v) => {
 
 async function avatarData(url) {
   try {
-    if (!url || !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)) return "";
+    if (
+      !url ||
+      !/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//i.test(url)
+    ) return "";
 
     const r = await fetch(url, {
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(1800)
     });
 
     if (!r.ok) return "";
 
     const type = r.headers.get("content-type") || "image/png";
+
     if (!type.startsWith("image/")) return "";
 
     const buf = Buffer.from(await r.arrayBuffer());
 
-    if (buf.length > 2_000_000) return "";
+    if (buf.length > 1_000_000) return "";
 
     return `data:${type};base64,${buf.toString("base64")}`;
   } catch {
@@ -224,12 +228,19 @@ export default async function handler(req, res) {
     }).render().asPng();
 
     res.setHeader("Content-Type", "image/png");
-    res.setHeader("Cache-Control", "no-store, max-age=0");
+
+    // Allow short-term caching for faster repeat requests.
+    res.setHeader(
+      "Cache-Control",
+      "public, max-age=30, s-maxage=60, stale-while-revalidate=120"
+    );
+
     res.status(200).send(png);
 
   } catch (e) {
     console.error("UNI BANK ERROR:", e);
 
+    res.setHeader("Cache-Control", "no-store");
     res.status(500).json({
       error: "Could not render bank card."
     });
