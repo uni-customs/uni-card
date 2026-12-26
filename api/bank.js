@@ -57,10 +57,20 @@ export default async function handler(req, res) {
     const username = esc(String(q.username || "Member").slice(0, 32));
     const points = num(q.points);
     const total = num(q.total);
-    const custom = num(q.custom);
-    const cohost = num(q.cohost);
 
-    const spins = [1, 2, 3, 4, 5].map(i => num(q[`spin${i}`]));
+    const items = [
+      ["CUSTOM", num(q.custom)],
+      ["COHOST", num(q.cohost)],
+      ["SPIN 1", num(q.spin1)],
+      ["SPIN 2", num(q.spin2)],
+      ["SPIN 3", num(q.spin3)],
+      ["SPIN 4", num(q.spin4)],
+      ["SPIN 5", num(q.spin5)],
+      ["CHOOSE SONG", num(q.song)],
+      ["1,200 V-BUCKS", num(q.vbucks)],
+      ["$15 GIFT CARD", num(q.gift15)],
+      ["$50 GIFT CARD", num(q.gift50)]
+    ];
 
     const avatar = await avatarData(q.avatar);
 
@@ -68,16 +78,6 @@ export default async function handler(req, res) {
       ? `<image href="${avatar}" x="76" y="93" width="116" height="116" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)"/>`
       : `<circle cx="134" cy="151" r="58" fill="#35102b"/>
          <text x="134" y="164" text-anchor="middle" font-family="Roboto" font-size="42" fill="#ffd8f1">${esc(username.slice(0, 1).toUpperCase())}</text>`;
-
-    const items = [
-      ["CUSTOM", custom],
-      ["COHOST", cohost],
-      ["SPIN 1", spins[0]],
-      ["SPIN 2", spins[1]],
-      ["SPIN 3", spins[2]],
-      ["SPIN 4", spins[3]],
-      ["SPIN 5", spins[4]]
-    ];
 
     const itemMarkup = items.map((it, i) => {
       const x = 76 + (i % 4) * 218;
@@ -89,11 +89,12 @@ export default async function handler(req, res) {
 
         <text x="${x + 17}" y="${y + 25}"
           font-family="Roboto" font-size="13"
-          font-weight="700" letter-spacing="1.5" fill="#e9a4d1">
+          font-weight="700" letter-spacing="1"
+          fill="#e9a4d1">
           ${it[0]}
         </text>
 
-        <text x="${x + 175}" y="${y + 42}"
+        <text x="${x + 175}" y="${y + 43}"
           text-anchor="end" font-family="Roboto"
           font-size="25" font-weight="700" fill="#fff1fa">
           ${it[1]}
@@ -104,7 +105,7 @@ export default async function handler(req, res) {
     const svg = `
     <svg xmlns="http://www.w3.org/2000/svg"
       xmlns:xlink="http://www.w3.org/1999/xlink"
-      width="1000" height="560" viewBox="0 0 1000 560">
+      width="1000" height="650" viewBox="0 0 1000 650">
 
       <defs>
         <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -132,7 +133,7 @@ export default async function handler(req, res) {
         </clipPath>
       </defs>
 
-      <rect width="1000" height="560" rx="34" fill="url(#bg)"/>
+      <rect width="1000" height="650" rx="34" fill="url(#bg)"/>
 
       <path d="M-40 300 C170 120 280 500 500 280 S830 100 1050 260"
         fill="none" stroke="#8e236b" stroke-opacity=".20" stroke-width="3"/>
@@ -140,7 +141,7 @@ export default async function handler(req, res) {
       <path d="M-30 350 C180 170 320 540 550 320 S850 150 1040 310"
         fill="none" stroke="#ff4dbb" stroke-opacity=".13" stroke-width="2"/>
 
-      <rect x="18" y="18" width="964" height="524" rx="27"
+      <rect x="18" y="18" width="964" height="614" rx="27"
         fill="none" stroke="url(#pink)" stroke-width="3" filter="url(#glow)"/>
 
       <text x="76" y="67" font-family="Roboto"
@@ -207,7 +208,7 @@ export default async function handler(req, res) {
 
       ${itemMarkup}
 
-      <text x="922" y="520" text-anchor="end"
+      <text x="922" y="616" text-anchor="end"
         font-family="Roboto" font-size="11"
         letter-spacing="2" fill="#9e6488">
         UNI BANK • PINK EDITION
@@ -227,13 +228,11 @@ export default async function handler(req, res) {
       }
     }).render().asPng();
 
-    // IMAGE RESPONSE HEADERS
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Content-Length", png.length);
     res.setHeader("Content-Disposition", "inline; filename=uni-bank.png");
     res.setHeader("X-Content-Type-Options", "nosniff");
 
-    // Unique URLs already provide cache busting.
     res.setHeader(
       "Cache-Control",
       "public, max-age=300, s-maxage=300"
