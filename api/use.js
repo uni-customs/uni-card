@@ -50,14 +50,19 @@ export default async function handler(req, res) {
     const username = esc(String(q.username || "Member").slice(0, 32));
     const rewardKey = String(q.reward || "custom").toLowerCase();
 
+    /* ALL REWARD NAMES */
     const rewards = {
       custom: "CUSTOM",
-      cohost: "COHOST",
+      cohost: "CO-HOST",
       spin1: "SPIN 1",
       spin2: "SPIN 2",
       spin3: "SPIN 3",
       spin4: "SPIN 4",
-      spin5: "SPIN 5"
+      spin5: "SPIN 5",
+      song: "CHOOSE SONG",
+      vbucks: "1,200 V-BUCKS",
+      gift15: "$15 GIFT CARD",
+      gift50: "$50 GIFT CARD"
     };
 
     const rewardName = rewards[rewardKey] || "REWARD";
